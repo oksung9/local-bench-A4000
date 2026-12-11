@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
+# Inkling 2 Mini UD-IQ1_M (RTX A4000) run: starts llama.cpp llama-server with the exact settings used for the measurements.
 # Inkling 2 Mini UD-IQ1_M (RTX A4000) 실행: 측정에 쓴 설정 그대로 llama.cpp llama-server 를 띄웁니다.
 # https://local-bench.xyz
 # MIT License
+# Usage: ./run.sh [32k|56k|128k|256k|384k]
 # 사용법: ./run.sh [32k|56k|128k|256k|384k]
+# Environment variables: PORT HOST THREADS CPU_MOE EFFORT SERVER_EXE MODEL_PATH DRY_RUN DIR
 # 환경변수: PORT HOST THREADS CPU_MOE EFFORT SERVER_EXE MODEL_PATH DRY_RUN DIR
 set -euo pipefail
 
@@ -28,7 +31,8 @@ case "$CONTEXT" in
   128k) CTX=135168; Q8=1; UB=256; MOE=0 ;;
   256k) CTX=266240; Q8=1; UB=128; MOE=0 ;;
   384k) CTX=397312; Q8=1; UB=128; MOE=24 ;;
-  *) echo "오류: 컨텍스트는 32k, 56k, 128k, 256k, 384k 중 하나여야 합니다." >&2; exit 1 ;;
+  *) echo "Error: context must be one of 32k, 56k, 128k, 256k, 384k." >&2
+     echo "오류: 컨텍스트는 32k, 56k, 128k, 256k, 384k 중 하나여야 합니다." >&2; exit 1 ;;
 esac
 if [ "$CPU_MOE" -ge 0 ] 2>/dev/null; then MOE="$CPU_MOE"; fi
 
@@ -41,15 +45,16 @@ if [ -z "$SERVER_EXE" ]; then
   fi
   if [ -z "$SERVER_EXE" ]; then
     if [ "$DRY_RUN" = "1" ]; then
+      echo "llama-server not found (continuing because of DRY_RUN). Run install.sh first." >&2
       echo "llama-server 를 찾지 못했습니다 (DRY_RUN 이라 계속 진행합니다). install.sh 를 먼저 실행하세요." >&2
       SERVER_EXE="$LLAMA_ROOT/llama-server"
     else
-      echo "오류: llama-server 를 찾지 못했습니다. 먼저 linux/install.sh 를 실행해 주세요." >&2
+      echo "Error: llama-server not found. Please run linux/install.sh first. / 오류: llama-server 를 찾지 못했습니다. 먼저 linux/install.sh 를 실행해 주세요." >&2
       exit 1
     fi
   fi
 elif [ ! -e "$SERVER_EXE" ] && [ "$DRY_RUN" != "1" ]; then
-  echo "오류: SERVER_EXE 파일이 없습니다: $SERVER_EXE" >&2
+  echo "Error: SERVER_EXE file does not exist / 오류: SERVER_EXE 파일이 없습니다: $SERVER_EXE" >&2
   exit 1
 fi
 
@@ -58,8 +63,10 @@ if [ -z "$MODEL_PATH" ]; then
 fi
 if [ ! -f "$MODEL_PATH" ]; then
   if [ "$DRY_RUN" = "1" ]; then
+    echo "Model file not found yet (continuing because of DRY_RUN): $MODEL_PATH" >&2
     echo "모델 파일이 아직 없습니다 (DRY_RUN 이라 계속 진행합니다): $MODEL_PATH" >&2
   else
+    echo "Error: model file not found: $MODEL_PATH Please run linux/install.sh first." >&2
     echo "오류: 모델 파일을 찾지 못했습니다: $MODEL_PATH 먼저 linux/install.sh 를 실행해 주세요." >&2
     exit 1
   fi
@@ -86,25 +93,26 @@ fi
 ARGS+=(--host "$HOST" --port "$PORT")
 
 KV="f16"; if [ "$Q8" = "1" ]; then KV="q8_0"; fi
-echo "=== Inkling 2 Mini (A4000) 서버 실행 ==="
-echo "모델: $MODEL ($(basename "$MODEL_PATH"))"
-echo "프로필: $CONTEXT (ctx $CTX, ubatch $UB, KV 캐시 $KV, n-cpu-moe $MOE)"
-echo "웹 UI 주소: http://$HOST:$PORT"
-echo "OpenAI 호환 주소: http://$HOST:$PORT/v1"
+echo "=== Inkling 2 Mini UD-IQ1_M (A4000) starting server / 서버 실행 ==="
+echo "Model / 모델: $MODEL ($(basename "$MODEL_PATH"))"
+echo "Profile / 프로필: $CONTEXT (ctx $CTX, ubatch $UB, KV cache / KV 캐시 $KV, n-cpu-moe $MOE)"
+echo "Web UI URL / 웹 UI 주소: http://$HOST:$PORT"
+echo "OpenAI-compatible URL / OpenAI 호환 주소: http://$HOST:$PORT/v1"
 if [ "$CONTEXT" = "384k" ]; then
+  echo "Hint: with 384k, part of the model stays in system RAM, so it is slower."
   echo "힌트: 384k 는 모델 일부가 시스템 RAM 에 남아 있어 느립니다."
 fi
 echo
-echo "실행 명령:"
+echo "Launch command / 실행 명령:"
 printf '%q ' "$SERVER_EXE" "${ARGS[@]}"
 echo
 
 if [ "$DRY_RUN" = "1" ]; then
   echo
-  echo "[DryRun] 실행하지 않고 종료합니다."
+  echo "[DryRun] Exiting without launching. / 실행하지 않고 종료합니다."
   exit 0
 fi
 
 echo
-echo "서버를 시작합니다. 끝내려면 Ctrl+C 를 누르세요."
+echo "Starting the server. Press Ctrl+C to stop. / 서버를 시작합니다. 끝내려면 Ctrl+C 를 누르세요."
 exec "$SERVER_EXE" "${ARGS[@]}"

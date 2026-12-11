@@ -1,4 +1,5 @@
-﻿# Inkling 2 Mini UD-IQ1_M (RTX A4000) 실행: 측정에 쓴 설정 그대로 llama.cpp llama-server 를 띄웁니다.
+﻿# Inkling 2 Mini UD-IQ1_M (RTX A4000) run: starts llama.cpp llama-server with the exact settings used for the measurements.
+# Inkling 2 Mini UD-IQ1_M (RTX A4000) 실행: 측정에 쓴 설정 그대로 llama.cpp llama-server 를 띄웁니다.
 # https://local-bench.xyz
 # MIT License
 [CmdletBinding()]
@@ -19,7 +20,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 function Stop-Script([string]$Message) {
-    Write-Host ('오류: ' + $Message) -ForegroundColor Red
+    Write-Host ('Error / 오류: ' + $Message) -ForegroundColor Red
     exit 1
 }
 
@@ -74,16 +75,17 @@ if ([string]::IsNullOrEmpty($exe)) {
     }
     if ([string]::IsNullOrEmpty($exe)) {
         if ($DryRun) {
+            Write-Host 'llama-server.exe not found (continuing because of DryRun). Run install.ps1 first.' -ForegroundColor Yellow
             Write-Host 'llama-server.exe 를 찾지 못했습니다 (DryRun 이라 계속 진행합니다). install.ps1 을 먼저 실행하세요.' -ForegroundColor Yellow
             $exe = Join-Path $llamaRoot 'llama-server.exe'
         }
         else {
-            Stop-Script 'llama-server.exe 를 찾지 못했습니다. 먼저 install.bat (또는 .\install.ps1) 을 실행해 주세요.'
+            Stop-Script "llama-server.exe not found. Please run install.bat (or .\install.ps1) first.`nllama-server.exe 를 찾지 못했습니다. 먼저 install.bat (또는 .\install.ps1) 을 실행해 주세요."
         }
     }
 }
 elseif (-not (Test-Path -LiteralPath $exe) -and -not $DryRun) {
-    Stop-Script ('지정한 -ServerExe 파일이 없습니다: ' + $exe)
+    Stop-Script ('The specified -ServerExe file does not exist / 지정한 -ServerExe 파일이 없습니다: ' + $exe)
 }
 
 $mp = $ModelPath
@@ -92,10 +94,11 @@ if ([string]::IsNullOrEmpty($mp)) {
 }
 if (-not (Test-Path -LiteralPath $mp)) {
     if ($DryRun) {
+        Write-Host ('Model file not found yet (continuing because of DryRun): ' + $mp) -ForegroundColor Yellow
         Write-Host ('모델 파일이 아직 없습니다 (DryRun 이라 계속 진행합니다): ' + $mp) -ForegroundColor Yellow
     }
     else {
-        Stop-Script ('모델 파일을 찾지 못했습니다: ' + $mp + ' 먼저 install.bat (또는 .\install.ps1) 을 실행해 주세요.')
+        Stop-Script ('Model file not found: ' + $mp + ' Please run install.bat (or .\install.ps1) first.' + "`n" + '모델 파일을 찾지 못했습니다: ' + $mp + ' 먼저 install.bat (또는 .\install.ps1) 을 실행해 주세요.')
     }
 }
 
@@ -119,25 +122,26 @@ if ($Extra -and $Extra.Count -gt 0) { $a.AddRange([string[]]$Extra) }
 $quoted = foreach ($x in $a) { ConvertTo-WinArg $x }
 $argString = $quoted -join ' '
 
-Write-Host '=== Inkling 2 Mini (A4000) 서버 실행 ==='
-Write-Host ('모델: {0} ({1})' -f $Model, (Split-Path -Leaf $mp))
-Write-Host ('프로필: {0} (ctx {1}, ubatch {2}, KV 캐시 {3}, n-cpu-moe {4})' -f $Context, $p.Ctx, $p.Ub, $(if ($p.Q8) { 'q8_0' } else { 'f16' }), $moe)
-Write-Host ('웹 UI 주소: http://{0}:{1}' -f $HostAddr, $Port)
-Write-Host ('OpenAI 호환 주소: http://{0}:{1}/v1' -f $HostAddr, $Port)
+Write-Host '=== Inkling 2 Mini UD-IQ1_M (A4000) starting server / 서버 실행 ==='
+Write-Host ('Model / 모델: {0} ({1})' -f $Model, (Split-Path -Leaf $mp))
+Write-Host ('Profile / 프로필: {0} (ctx {1}, ubatch {2}, KV cache / KV 캐시 {3}, n-cpu-moe {4})' -f $Context, $p.Ctx, $p.Ub, $(if ($p.Q8) { 'q8_0' } else { 'f16' }), $moe)
+Write-Host ('Web UI URL / 웹 UI 주소: http://{0}:{1}' -f $HostAddr, $Port)
+Write-Host ('OpenAI-compatible URL / OpenAI 호환 주소: http://{0}:{1}/v1' -f $HostAddr, $Port)
 if ($Context -eq '384k') {
+    Write-Host 'Hint: with 384k, part of the model stays in system RAM, so it is slower.'
     Write-Host '힌트: 384k 는 모델 일부가 시스템 RAM 에 남아 있어 느립니다.'
 }
 Write-Host ''
-Write-Host '실행 명령:'
+Write-Host 'Launch command / 실행 명령:'
 Write-Host ('"{0}" {1}' -f $exe, $argString)
 
 if ($DryRun) {
     Write-Host ''
-    Write-Host '[DryRun] 실행하지 않고 종료합니다.' -ForegroundColor Yellow
+    Write-Host '[DryRun] Exiting without launching. / 실행하지 않고 종료합니다.' -ForegroundColor Yellow
     exit 0
 }
 
 Write-Host ''
-Write-Host '서버를 시작합니다. 끝내려면 Ctrl+C 를 누르세요.'
+Write-Host 'Starting the server. Press Ctrl+C to stop. / 서버를 시작합니다. 끝내려면 Ctrl+C 를 누르세요.'
 $proc = Start-Process -FilePath $exe -ArgumentList $argString -NoNewWindow -Wait -PassThru
 exit $proc.ExitCode

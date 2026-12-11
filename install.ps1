@@ -1,10 +1,8 @@
-﻿# Inkling 2 Mini (RTX A4000) 설치: llama.cpp b12810 과 GGUF 모델을 내려받고 SHA256 으로 검증합니다.
+﻿# Inkling 2 Mini UD-IQ1_M (RTX A4000) 설치: llama.cpp b12810 과 GGUF 모델을 내려받고 SHA256 으로 검증합니다.
 # https://local-bench.xyz
 # MIT License
 [CmdletBinding()]
 param(
-    [ValidateSet('iq1m', 'iq2xxs', 'both')]
-    [string]$Model = 'iq1m',
     [string]$Dir = $PSScriptRoot,
     [switch]$SkipLlama,
     [switch]$SkipModel,
@@ -34,13 +32,8 @@ $llamaFiles = @(
     @{ Name = 'llama-b12810-bin-win-cuda-12.4-x64.zip'; Size = 370203512; Sha = '681f8e58bded61b1a9cba7e4f1c2ee9c3c91edc38c8e6aeb993c45691b97a465' },
     @{ Name = 'cudart-llama-bin-win-cuda-12.4-x64.zip'; Size = 391443627; Sha = '8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6' }
 )
-$modelFiles = @{
-    'iq1m'   = @{ Name = 'Inkling-2-Mini-UD-IQ1_M.gguf';   Size = 8024442304; Sha = 'af7b45e1c0097fb2602d4c69abf72a009cad78e54201da2265853f5ef11a514a' }
-    'iq2xxs' = @{ Name = 'Inkling-2-Mini-UD-IQ2_XXS.gguf'; Size = 8486237632; Sha = '2f953a44281cf861b19ccfdb2ce65f7648e1e92bda4af3729893604fd907c544' }
-}
+$modelFile = @{ Name = 'Inkling-2-Mini-UD-IQ1_M.gguf'; Size = 8024442304; Sha = 'af7b45e1c0097fb2602d4c69abf72a009cad78e54201da2265853f5ef11a514a' }
 $hfBase = 'https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/resolve/' + $HfRevision + '/'
-
-if ($Model -eq 'both') { $modelKeys = @('iq1m', 'iq2xxs') } else { $modelKeys = @($Model) }
 
 # 받을 파일 목록
 $items = @()
@@ -53,12 +46,10 @@ if (-not $SkipLlama) {
     }
 }
 if (-not $SkipModel) {
-    foreach ($k in $modelKeys) {
-        $f = $modelFiles[$k]
-        $items += [pscustomobject]@{
-            Kind = 'model'; Name = $f.Name; Url = $hfBase + $f.Name
-            Path = (Join-Path $ModelDir $f.Name); Size = [int64]$f.Size; Sha = $f.Sha
-        }
+    $f = $modelFile
+    $items += [pscustomobject]@{
+        Kind = 'model'; Name = $f.Name; Url = $hfBase + $f.Name
+        Path = (Join-Path $ModelDir $f.Name); Size = [int64]$f.Size; Sha = $f.Sha
     }
 }
 
@@ -185,7 +176,5 @@ else {
 
 Write-Host ''
 Write-Host '=== 완료 ===' -ForegroundColor Green
-Write-Host '다음 명령으로 서버를 실행하세요:'
-foreach ($k in $modelKeys) {
-    Write-Host ('  .\run.ps1 -Model {0} -Context 128k' -f $k)
-}
+Write-Host '다음 명령으로 서버를 실행하세요 (또는 run.bat):'
+Write-Host '  .\run.ps1 -Context 128k'

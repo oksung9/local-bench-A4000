@@ -1,10 +1,8 @@
-﻿# Inkling 2 Mini (RTX A4000) 실행: 측정에 쓴 설정 그대로 llama.cpp llama-server 를 띄웁니다.
+﻿# Inkling 2 Mini UD-IQ1_M (RTX A4000) 실행: 측정에 쓴 설정 그대로 llama.cpp llama-server 를 띄웁니다.
 # https://local-bench.xyz
 # MIT License
 [CmdletBinding()]
 param(
-    [ValidateSet('iq1m', 'iq2xxs')]
-    [string]$Model = 'iq1m',
     [ValidateSet('32k', '56k', '128k', '256k', '384k')]
     [string]$Context = '128k',
     [int]$Port = 8080,
@@ -53,10 +51,8 @@ function ConvertTo-WinArg([string]$Arg) {
 $Root = $PSScriptRoot
 if ([string]::IsNullOrEmpty($Root)) { $Root = (Get-Location).Path }
 
-$modelFiles = @{
-    'iq1m'   = 'Inkling-2-Mini-UD-IQ1_M.gguf'
-    'iq2xxs' = 'Inkling-2-Mini-UD-IQ2_XXS.gguf'
-}
+$Model = 'iq1m'
+$modelFileName = 'Inkling-2-Mini-UD-IQ1_M.gguf'
 
 # 컨텍스트 프로필: ctx, KV 캐시 양자화 여부, ubatch, n-cpu-moe
 $profiles = @{
@@ -92,14 +88,14 @@ elseif (-not (Test-Path -LiteralPath $exe) -and -not $DryRun) {
 
 $mp = $ModelPath
 if ([string]::IsNullOrEmpty($mp)) {
-    $mp = Join-Path (Join-Path $Root 'models') $modelFiles[$Model]
+    $mp = Join-Path (Join-Path $Root 'models') $modelFileName
 }
 if (-not (Test-Path -LiteralPath $mp)) {
     if ($DryRun) {
         Write-Host ('모델 파일이 아직 없습니다 (DryRun 이라 계속 진행합니다): ' + $mp) -ForegroundColor Yellow
     }
     else {
-        Stop-Script ('모델 파일을 찾지 못했습니다: ' + $mp + ' 먼저 install.bat (또는 .\install.ps1 -Model ' + $Model + ') 을 실행해 주세요.')
+        Stop-Script ('모델 파일을 찾지 못했습니다: ' + $mp + ' 먼저 install.bat (또는 .\install.ps1) 을 실행해 주세요.')
     }
 }
 
@@ -128,9 +124,6 @@ Write-Host ('모델: {0} ({1})' -f $Model, (Split-Path -Leaf $mp))
 Write-Host ('프로필: {0} (ctx {1}, ubatch {2}, KV 캐시 {3}, n-cpu-moe {4})' -f $Context, $p.Ctx, $p.Ub, $(if ($p.Q8) { 'q8_0' } else { 'f16' }), $moe)
 Write-Host ('웹 UI 주소: http://{0}:{1}' -f $HostAddr, $Port)
 Write-Host ('OpenAI 호환 주소: http://{0}:{1}/v1' -f $HostAddr, $Port)
-if ($Model -eq 'iq2xxs' -and $Context -eq '256k' -and $CpuMoe -lt 0) {
-    Write-Host '힌트: VRAM 이 부족해 실행에 실패하면 -CpuMoe 3 을 추가해 보세요.'
-}
 if ($Context -eq '384k') {
     Write-Host '힌트: 384k 는 모델 일부가 시스템 RAM 에 남아 있어 느립니다.'
 }

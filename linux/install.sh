@@ -1,15 +1,9 @@
 #!/usr/bin/env bash
-# Inkling 2 Mini (RTX A4000) 설치: llama.cpp b12810 과 GGUF 모델을 내려받고 SHA256 으로 검증합니다.
+# Inkling 2 Mini UD-IQ1_M (RTX A4000) 설치: llama.cpp b12810 과 GGUF 모델을 내려받고 SHA256 으로 검증합니다.
 # https://local-bench.xyz
 # MIT License
-# 사용법: ./install.sh [iq1m|iq2xxs|both]   환경변수: DIR(설치 폴더), DRY_RUN=1
+# 사용법: ./install.sh   환경변수: DIR(설치 폴더), DRY_RUN=1
 set -euo pipefail
-
-MODEL="${1:-iq1m}"
-case "$MODEL" in
-  iq1m|iq2xxs|both) ;;
-  *) echo "오류: 모델은 iq1m, iq2xxs, both 중 하나여야 합니다." >&2; exit 1 ;;
-esac
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR="${DIR:-$(dirname "$SCRIPT_DIR")}"
@@ -28,12 +22,7 @@ ITEMS=(
   "llama|llama-b12810-bin-ubuntu-cuda-12.8-x64.tar.gz|$LLAMA_BASE/llama-b12810-bin-ubuntu-cuda-12.8-x64.tar.gz|227286099|896094e79fac3bbb820cda906f0fbd0819ee3abb98fcf707b90d66e043efdc55|$DL_DIR"
   "llama|cudart-llama-b12810-bin-ubuntu-cuda-12.8-x64.tar.gz|$LLAMA_BASE/cudart-llama-b12810-bin-ubuntu-cuda-12.8-x64.tar.gz|594379618|ec312336301f6ecd3e15e9aee8e1c81003c573705aad83a3a067a2cd077f0818|$DL_DIR"
 )
-if [ "$MODEL" = "iq1m" ] || [ "$MODEL" = "both" ]; then
-  ITEMS+=("model|Inkling-2-Mini-UD-IQ1_M.gguf|$HF_BASE/Inkling-2-Mini-UD-IQ1_M.gguf|8024442304|af7b45e1c0097fb2602d4c69abf72a009cad78e54201da2265853f5ef11a514a|$MODEL_DIR")
-fi
-if [ "$MODEL" = "iq2xxs" ] || [ "$MODEL" = "both" ]; then
-  ITEMS+=("model|Inkling-2-Mini-UD-IQ2_XXS.gguf|$HF_BASE/Inkling-2-Mini-UD-IQ2_XXS.gguf|8486237632|2f953a44281cf861b19ccfdb2ce65f7648e1e92bda4af3729893604fd907c544|$MODEL_DIR")
-fi
+ITEMS+=("model|Inkling-2-Mini-UD-IQ1_M.gguf|$HF_BASE/Inkling-2-Mini-UD-IQ1_M.gguf|8024442304|af7b45e1c0097fb2602d4c69abf72a009cad78e54201da2265853f5ef11a514a|$MODEL_DIR")
 
 file_size() { stat -c%s "$1" 2>/dev/null || stat -f%z "$1"; }
 
@@ -140,7 +129,4 @@ fi
 echo
 echo "=== 완료 ==="
 echo "다음 명령으로 서버를 실행하세요:"
-if [ "$MODEL" = "both" ]; then KEYS="iq1m iq2xxs"; else KEYS="$MODEL"; fi
-for k in $KEYS; do
-  echo "  ./linux/run.sh $k 128k"
-done
+echo "  bash linux/run.sh 128k"

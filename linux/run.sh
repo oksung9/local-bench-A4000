@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# Inkling 2 Mini (RTX A4000) 실행: 측정에 쓴 설정 그대로 llama.cpp llama-server 를 띄웁니다.
+# Inkling 2 Mini UD-IQ1_M (RTX A4000) 실행: 측정에 쓴 설정 그대로 llama.cpp llama-server 를 띄웁니다.
 # https://local-bench.xyz
 # MIT License
-# 사용법: ./run.sh [iq1m|iq2xxs] [32k|56k|128k|256k|384k]
+# 사용법: ./run.sh [32k|56k|128k|256k|384k]
 # 환경변수: PORT HOST THREADS CPU_MOE EFFORT SERVER_EXE MODEL_PATH DRY_RUN DIR
 set -euo pipefail
 
-MODEL="${1:-iq1m}"
-CONTEXT="${2:-128k}"
+MODEL="iq1m"
+MODEL_FILE="Inkling-2-Mini-UD-IQ1_M.gguf"
+CONTEXT="${1:-128k}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR="${DIR:-$(dirname "$SCRIPT_DIR")}"
@@ -19,12 +20,6 @@ EFFORT="${EFFORT-max}"
 SERVER_EXE="${SERVER_EXE:-}"
 MODEL_PATH="${MODEL_PATH:-}"
 DRY_RUN="${DRY_RUN:-0}"
-
-case "$MODEL" in
-  iq1m)   MODEL_FILE="Inkling-2-Mini-UD-IQ1_M.gguf" ;;
-  iq2xxs) MODEL_FILE="Inkling-2-Mini-UD-IQ2_XXS.gguf" ;;
-  *) echo "오류: 모델은 iq1m 또는 iq2xxs 여야 합니다." >&2; exit 1 ;;
-esac
 
 # 컨텍스트 프로필: ctx, KV 캐시 양자화(1이면 q8_0), ubatch, n-cpu-moe
 case "$CONTEXT" in
@@ -65,7 +60,7 @@ if [ ! -f "$MODEL_PATH" ]; then
   if [ "$DRY_RUN" = "1" ]; then
     echo "모델 파일이 아직 없습니다 (DRY_RUN 이라 계속 진행합니다): $MODEL_PATH" >&2
   else
-    echo "오류: 모델 파일을 찾지 못했습니다: $MODEL_PATH 먼저 linux/install.sh $MODEL 을 실행해 주세요." >&2
+    echo "오류: 모델 파일을 찾지 못했습니다: $MODEL_PATH 먼저 linux/install.sh 를 실행해 주세요." >&2
     exit 1
   fi
 fi
@@ -96,9 +91,6 @@ echo "모델: $MODEL ($(basename "$MODEL_PATH"))"
 echo "프로필: $CONTEXT (ctx $CTX, ubatch $UB, KV 캐시 $KV, n-cpu-moe $MOE)"
 echo "웹 UI 주소: http://$HOST:$PORT"
 echo "OpenAI 호환 주소: http://$HOST:$PORT/v1"
-if [ "$MODEL" = "iq2xxs" ] && [ "$CONTEXT" = "256k" ] && [ "$CPU_MOE" -lt 0 ]; then
-  echo "힌트: VRAM 이 부족해 실행에 실패하면 CPU_MOE=3 을 앞에 붙여 실행해 보세요."
-fi
 if [ "$CONTEXT" = "384k" ]; then
   echo "힌트: 384k 는 모델 일부가 시스템 RAM 에 남아 있어 느립니다."
 fi
